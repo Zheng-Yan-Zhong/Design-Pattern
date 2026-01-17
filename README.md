@@ -18,6 +18,9 @@
       - [LSP](#lsp)
       - [ISP](#isp)
       - [DIP](#dip)
+  - [Observer Pattern](#observer-pattern)
+    - [story](#story)
+    - [Summary](#summary)
 
 ## Essential Rules
 
@@ -332,6 +335,133 @@ Animal 僅依賴精簡的 MoveBehavior 介面，而非包含所有細節的大�
 Animal 透過 Constructor 注入 Heart 介面，而非在內部 new 出具體類別。
 
 `依賴抽象：高層邏輯不依賴低層實作細節。`
+
+[Back To Top ⬆️](#table-of-contents)
+
+---
+
+## Observer Pattern
+
+- Observer - 監聽者，更新既有的資訊
+- Subject - 主題，監聽者有新的資訊
+
+### story
+
+某天有位工程師打算設立一間論壇網站給大學生使用，他思考了許久商業模式：
+
+1. 要有熱門版
+2. 用戶可以自行訂閱不同討論版
+3. 訂閱可以被取消
+4. 用戶要能夠及時更新資訊
+
+根據以上的內容，我們可以推定以下：
+
+1. 不只有一個看板
+2. 各個看板要能夠獲得最新的資料
+
+而我們需要建立一個 PlatformData 的物件，並且該物件的 postsChanged 會被呼叫，並且告知所有的看板有最新的資料
+
+```typescript
+class PlatformData {
+  popularCategory: any;
+  weatherCategory: any;
+  travelCategory: any;
+  posts: any[];
+  constructor() {
+    this.posts = [];
+  }
+
+  getPosts() {
+    this.posts = [{ name: "A" }, { name: "B" }];
+  }
+
+  postsChanged() {
+    this.getPosts();
+    this.popularCategory.update(this.posts);
+    this.weatherCategory.update(this.posts);
+    this.travelCategory.update(this.posts);
+  }
+}
+```
+
+我們可以看到所有的看板都依賴 `postsChanged` 告知資料的更新，如果在未來有好幾個看板要增加，就必須回來修改這個方法。
+
+既然這個資料為一對多，那我們可以把 category 都當成 observer 來看待
+
+```typescript
+abstract class Observer {
+  id: string;
+  constructor(id: string) {
+    this.id = id;
+  }
+  abstract update(): void;
+}
+
+class PopularCategory extends Observer {
+  update(posts: any) {}
+}
+
+class WeatherCategory extends Observer {
+  update(posts: any) {}
+}
+class TravelCategory extends Observer {
+  update(posts: any) {}
+}
+```
+
+主體
+
+```typescript
+class PlatformData {
+  observers: Observer[];
+  posts: any[];
+  constructor() {
+    this.observers = [];
+    this.posts = [];
+  }
+
+  addObserver(observer: Observer) {
+    this.observers.push(observer);
+  }
+
+  removeObserver(observer: Observer) {
+    const index = this.observers.findIndex((o) => o.id == observer.id);
+    if (index === -1) {
+      console.log("The observer is not found");
+      return;
+    }
+    this.observers.splice(index, 1);
+  }
+
+  getPosts() {
+    this.posts = [{ name: "A" }, { name: "B" }];
+  }
+
+  postsChanged() {
+    this.getPosts();
+    this.notifyObservers();
+  }
+
+  notifyObservers() {
+    this.observers.forEach((observer) => {
+      observer.update(this.posts);
+    });
+  }
+  s;
+}
+```
+
+### Summary
+
+可以發現「觀察者模式」主要是關注點的分離：
+
+- Advantage
+
+1. 用戶每 5 分鐘去重新整理網頁看有沒有新貼文（浪費體力、訊息延遲）。
+2. 用戶訂閱了通知，能夠即時的獲得最新資訊
+
+- Disadvantage
+  - 當某位用戶卡住時會造成其他用戶被拖延，則需要考慮非同步程式
 
 [Back To Top ⬆️](#table-of-contents)
 
