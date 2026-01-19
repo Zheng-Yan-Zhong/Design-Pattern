@@ -19,8 +19,10 @@
       - [ISP](#isp)
       - [DIP](#dip)
   - [Observer Pattern](#observer-pattern)
-    - [story](#story)
+    - [Story](#story)
     - [Summary](#summary)
+  - [Factory Pattern](#factory-pattern)
+  - [Final](#final)
 
 ## Essential Rules
 
@@ -306,7 +308,7 @@ class Dog extends Animal {
 
 開放封閉原則 (Open-Closed Principle)
 
-當想讓狗會飛時，不需要去修改 Animal 類別的原始碼，只需新增一個 FlyBehavior 並傳進去。
+當想讓狗會飛時，不需要去修改 Animal 類別的原始碼，`避免因為更新引入了 Bug 到原本沒問題的類別`，只需新增一個 FlyBehavior 並傳進去。
 增加 FlyBehavior 或 ArtificialHeart 時，完全不需更動 Animal。
 
 `易擴充：對擴展開放，對修改封閉。`
@@ -345,7 +347,7 @@ Animal 透過 Constructor 注入 Heart 介面，而非在內部 new 出具體類
 - Observer - 監聽者，更新既有的資訊
 - Subject - 主題，監聽者有新的資訊
 
-### story
+### Story
 
 某天有位工程師打算設立一間論壇網站給大學生使用，他思考了許久商業模式：
 
@@ -466,3 +468,142 @@ class PlatformData {
 [Back To Top ⬆️](#table-of-contents)
 
 ---
+
+## Factory Pattern
+
+工廠模式(Factory Pattern)是一種將關注點分離，並且解耦的一種方式
+
+```typescript
+class ComputerCompany {
+  constructor() {}
+
+  produce(type: string) {
+    let product;
+    if (type == "pro") {
+      product = new Pro();
+    } else if (type == "air") {
+      product = new Air();
+    } else if (type == "mini") {
+      product = new Mini();
+    } else {
+      product = new Standard();
+    }
+
+    product.assemble();
+    product.package();
+    product.delivery();
+    // ...
+  }
+}
+```
+
+我們可以看到，在 `produce` 中有太多的 if/else 判斷，如果某一天要新增或是刪除產品線，你都必須回來這個類別進行修改。
+
+乍看之下只是把原本的 if 判斷抽離出去，但我們「封裝」了「規格」這件事，在類別 `ComputerCompany` 中，它只知道我要生產什麼類型的裝置，並且交付給我，我要繼續下面的流程。
+
+```typescript
+class ComputerFactory {
+  constructor() {}
+  produce() {
+    if (type == "pro") {
+      return new Pro();
+    } else if (type == "air") {
+      return new Air();
+    } else if (type == "mini") {
+      return new Mini();
+    } else {
+      return new Standard();
+    }
+  }
+}
+
+class ComputerCompany {
+  computerFactory: ComputerFactory;
+
+  constructor(computerFactory: ComputerFactory) {
+    this.computerFactory = computerFactory;
+  }
+
+  produce(type: string) {
+    const product = computerFactory.produce(type);
+    product.assemble();
+    product.package();
+    product.delivery();
+    // ...
+  }
+}
+
+const ins = new ComputerCompany(ComputerFactory());
+```
+
+這時候公司突然說，為了不依賴單一供應商，所以我們將維持在北方的供應商，並且追加一個南方的供應商。
+
+而北方則維持生產高階的產品，南方由於是新公司，我們將「省電版本」交給他們製造。
+
+```typescript
+interface ComputerFactory {
+  produce(type: string): Product;
+}
+
+class NorthernSupplier implements ComputerFactory {
+  constructor() {}
+
+  produce(type: string) {
+    if (type == "pro") {
+      return new Pro();
+    } else if (type == "air") {
+      return new Air();
+    } else if (type == "mini") {
+      return new Mini();
+    } else {
+      return new Standard();
+    }
+  }
+}
+
+class SouthernSupplier implements ComputerFactory {
+  constructor() {}
+
+  produce(type: string) {
+    if (type == "pro") {
+      return new EcoPro();
+    } else if (type == "air") {
+      return new EcoAir();
+    } else if (type == "mini") {
+      return new EcoMini();
+    } else {
+      return new EcoStandard();
+    }
+  }
+}
+```
+
+```typescript
+class ComputerCompany {
+  computerFactory: ComputerFactory;
+
+  constructor(computerFactory: ComputerFactory) {
+    this.computerFactory = computerFactory;
+  }
+
+  produce(type: string) {
+    const product = this.computerFactory.produce(type);
+    product.assemble();
+    product.package();
+    product.delivery();
+    // ...
+  }
+}
+
+const computerCompany = new ComputerCompany(new SouthernSupplier());
+```
+
+[Back To Top ⬆️](#table-of-contents)
+
+---
+
+## Final
+
+其實根據 [Head First Design Pattern] 這本書有非常多的模式，這些模式是讓我們了解有哪些「情景」，但是本質上都是圍繞著 SOLID 的原則。只要遵循解耦、抽象、單一職責等等，你也能有自己的設計模式！
+
+[Back To Top ⬆️](#table-of-contents)
